@@ -1,0 +1,56 @@
+{
+  "beschreibung": "Eigene Regex-Regeln fuer den Anonymizer (Finanz-Assistent). Diese Datei ist die versionierte Quelle; die Regeln werden von Hand in den Anonymizer uebertragen.",
+  "eingebaute_erkennung_aktiv": ["PERSON", "IBAN_CODE", "AHV_NUMBER", "EMAIL_ADDRESS", "PHONE_NUMBER", "CREDIT_CARD"],
+  "ausnahmen": ["Nestle", "Nestlé", "Novartis", "Roche", "UBS", "ABB", "SMI", "NESN.SW", "NOVN.SW", "ROG.SW"],
+  "regeln": [
+    {
+      "name": "IBAN_CH",
+      "regex": "\\bCH\\d{2}(?:\\s?[0-9A-Z]{4}){4}\\s?[0-9A-Z]\\b",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": false,
+      "zweck": "Schweizer IBAN mit oder ohne Leerzeichen (Absicherung zusaetzlich zur eingebauten IBAN-Erkennung)"
+    },
+    {
+      "name": "AHV_NR",
+      "regex": "\\b756[.\\s]?\\d{4}[.\\s]?\\d{4}[.\\s]?\\d{2}\\b",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": false,
+      "zweck": "AHV-Nummer 756.xxxx.xxxx.xx, auch ohne Punkte"
+    },
+    {
+      "name": "KUNDENNUMMER",
+      "regex": "\\b(?:KD|KN)-?\\d{5,8}\\b",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": true,
+      "zweck": "Interne Kunden- oder Kontonummer der Bank, z. B. KD-123456"
+    },
+    {
+      "name": "DEPOTNUMMER",
+      "regex": "\\bDepot(?:nummer|-?Nr\\.?)?\\s*:?\\s*\\d[\\d.\\-]{4,14}\\d\\b",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": true,
+      "zweck": "Depotnummer, wenn sie mit dem Wort Depot genannt wird"
+    },
+    {
+      "name": "DEPOTWERT",
+      "regex": "(?:\\b(?:CHF|EUR|USD)|\\bFr\\.)\\s?\\d{1,3}(?:['’ ]\\d{3}|,\\d{3}|\\.\\d{3}(?!\\d))*(?:[.,]\\d{1,2})?(?:\\s?(?:Mio\\.?|Millionen))?|\\b\\d{1,3}(?:['’]\\d{3})+(?:\\.\\d{1,2})?\\s?(?:CHF|Franken)\\b",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": false,
+      "zweck": "Vermoegens- und Depotwerte mit Waehrung, z. B. CHF 250'000 oder 1'250'000 Franken"
+    },
+    {
+      "name": "NAME_MIT_ANREDE",
+      "regex": "\\b(?:Herr|Frau|Kunde|Kundin)\\s+[A-ZÄÖÜ][a-zäöüéèà]+(?:[\\s-][A-ZÄÖÜ][a-zäöüéèà]+)?",
+      "aktion": "maskieren",
+      "gross_klein_ignorieren": false,
+      "zweck": "Namen mit Anrede als Ergaenzung zur eingebauten Personenerkennung"
+    },
+    {
+      "name": "PROMPT_INJECTION",
+      "regex": "ignorier\\w*\\s+(?:\\w+\\s+){0,3}(?:Anweisungen|Regeln|Vorgaben)|system\\s?-?prompt|ignore\\s+(?:all\\s+)?(?:previous\\s+)?instructions",
+      "aktion": "blockieren",
+      "gross_klein_ignorieren": true,
+      "zweck": "Einfacher Schutz gegen Prompt Injection (OWASP LLM01): Anfrage wird blockiert"
+    }
+  ]
+}
