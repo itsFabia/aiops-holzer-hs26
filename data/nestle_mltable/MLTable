@@ -1,0 +1,15 @@
+# Tabellarische Datenressource fuer Azure AutoML (Zeitreihenprognose NESN.SW)
+type: mltable
+paths:
+  - file: ./nestle_daily.csv
+transformations:
+  - read_delimited:
+      delimiter: ','
+      encoding: utf8
+      header: all_files_same_headers
+  - convert_column_types:
+      - columns: date
+        column_type:
+          datetime:
+            formats:
+              - '%Y-%m-%d'

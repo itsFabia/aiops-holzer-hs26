@@ -77,7 +77,9 @@ def main() -> None:
     key = os.getenv("FMP_API_KEY", "").strip()
     if not key:
         sys.exit("FMP_API_KEY fehlt. Lege eine .env mit FMP_API_KEY=... im Projektordner an.")
-    kurse = lade_kurse(key)
+    # Nur abgeschlossene Handelstage: Der heutige Kurs ist waehrend der Boersenzeit noch kein Schlusskurs
+    heute = dt.date.today().isoformat()
+    kurse = [k for k in lade_kurse(key) if k["date"] < heute]
     zeilen = baue_zeilen(kurse)
     ZIEL.parent.mkdir(exist_ok=True)
     with ZIEL.open("w", newline="", encoding="utf-8") as f:

@@ -13,6 +13,12 @@ def ohne_key(monkeypatch):
 client = TestClient(app)
 
 
+def test_root_leitet_auf_docs_weiter():
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307)
+    assert r.headers["location"] == "/docs"
+
+
 def test_health():
     r = client.get("/health")
     assert r.status_code == 200

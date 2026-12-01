@@ -11,6 +11,7 @@ import time
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()  # liest FMP_API_KEY aus .env, falls vorhanden
@@ -68,6 +69,12 @@ class QualityResponse(BaseModel):
     anzahl_angefragt: int
     rangliste: list[Eintrag]
     fehler: list[str]
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    # Startseite leitet auf die interaktive API-Doku weiter, statt 404 zu geben
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/health")
