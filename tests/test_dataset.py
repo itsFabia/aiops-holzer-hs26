@@ -22,3 +22,15 @@ def test_features_nur_aus_vortag():
 def test_spalten():
     z = ds.baue_zeilen(_kurse())[0]
     assert list(z)[:2] == ["date", "close"]
+
+
+def test_feiertage_werden_aufgefuellt():
+    zeilen = [
+        {"date": "2025-12-23", "close": 80.0, "close_lag1": 79.0, "weekday": 1},
+        {"date": "2025-12-29", "close": 82.0, "close_lag1": 81.0, "weekday": 0},
+    ]
+    gefuellt = ds.luecken_fuellen(zeilen)
+    # 24., 25. und 26.12. sind Werktage und fehlen, Wochenende bleibt leer
+    assert [z["date"] for z in gefuellt] == ["2025-12-23", "2025-12-24", "2025-12-25", "2025-12-26", "2025-12-29"]
+    assert gefuellt[1]["close"] == 80.0 and gefuellt[1]["weekday"] == 2
+    assert gefuellt[-1] == zeilen[-1]

@@ -24,6 +24,7 @@ from dotenv import load_dotenv
 SYMBOL = "NESN.SW"
 VON = "2019-01-01"
 ZIEL = Path(__file__).resolve().parent.parent / "data" / "nestle_daily.csv"
+ZIEL_MLTABLE = ZIEL.parent / "nestle_mltable" / "nestle_daily.csv"  # Kopie fuer den Upload nach Azure ML
 URL = "https://financialmodelingprep.com/stable/historical-price-eod/full"
 
 
@@ -72,6 +73,37 @@ def baue_zeilen(kurse: list[dict]) -> list[dict]:
     return zeilen
 
 
+def luecken_fuellen(zeilen: list[dict]) -> list[dict]:
+    """Fuellt fehlende Werktage (Boersenfeiertage) auf, damit die Zeitreihe regelmaessig ist (Frequenz B).
+
+    Azure AutoML braucht fuer Zeitreihen eine feste Frequenz. An einem Feiertag gibt es keinen Handel:
+    Der Kurs bleibt beim letzten Schlusskurs und die Features beschreiben weiterhin den letzten Handelstag.
+    """
+    ergebnis = []
+    for vorher, nachher in zip(zeilen, zeilen[1:]):
+        ergebnis.append(vorher)
+        tag = dt.date.fromisoformat(vorher["date"]) + dt.timedelta(days=1)
+        ende = dt.date.fromisoformat(nachher["date"])
+        while tag < ende:
+            if tag.weekday() < 5:
+                fuell = dict(nachher)  # Features von 'nachher' beschreiben den letzten Handelstag
+                fuell["date"] = tag.isoformat()
+                fuell["close"] = vorher["close"]  # kein Handel: Kurs bleibt beim letzten Schlusskurs
+                fuell["weekday"] = tag.weekday()
+                ergebnis.append(fuell)
+            tag += dt.timedelta(days=1)
+    ergebnis.append(zeilen[-1])
+    return ergebnis
+
+
+def schreibe_csv(pfad: Path, zeilen: list[dict]) -> None:
+    pfad.parent.mkdir(parents=True, exist_ok=True)
+    with pfad.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(zeilen[0].keys()))
+        w.writeheader()
+        w.writerows(zeilen)
+
+
 def main() -> None:
     load_dotenv()
     key = os.getenv("FMP_API_KEY", "").strip()
@@ -80,12 +112,9 @@ def main() -> None:
     # Nur abgeschlossene Handelstage: Der heutige Kurs ist waehrend der Boersenzeit noch kein Schlusskurs
     heute = dt.date.today().isoformat()
     kurse = [k for k in lade_kurse(key) if k["date"] < heute]
-    zeilen = baue_zeilen(kurse)
-    ZIEL.parent.mkdir(exist_ok=True)
-    with ZIEL.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(zeilen[0].keys()))
-        w.writeheader()
-        w.writerows(zeilen)
+    zeilen = luecken_fuellen(baue_zeilen(kurse))
+    schreibe_csv(ZIEL, zeilen)
+    schreibe_csv(ZIEL_MLTABLE, zeilen)
     print(f"{len(zeilen)} Zeilen geschrieben nach {ZIEL} ({zeilen[0]['date']} bis {zeilen[-1]['date']})")
 
 
