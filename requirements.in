@@ -1,6 +1,6 @@
 # Direkte Abhaengigkeiten der App. Daraus wird requirements.txt mit Hashes erzeugt:
 #   uv pip compile requirements.in --universal --python-version 3.12 --generate-hashes -o requirements.txt
-fastapi==0.165.0
+fastapi==0.165.2
 uvicorn[standard]==0.55.0
 pydantic==2.14.4
 httpx==0.29.0
